@@ -93,15 +93,17 @@ export function createApi({ store, engine, core, info, refresh, host }: Deps): A
       hasTemplate,
       heading: after ? "Tomorrow" : null,
       blocks: store.blocksFor(listDate).map((block) => {
-        const tasks = store.blockTasks(listDate, block.slot, true);
+        // Capacity counts the work itself, however the list shows it.
+        const work = store.blockTasks(listDate, block.slot, true);
+        const rows = store.shownTasks(listDate, block.slot);
         return {
           slot: block.slot,
           name: block.name,
           startMin: block.startMin,
           endMin: block.endMin,
-          used: tasks.reduce((sum, t) => sum + (t.estimatePomodoros ?? 1), 0),
+          used: work.reduce((sum, t) => sum + (t.estimatePomodoros ?? 1), 0),
           capacity: core.blockCapacity(block.startMin / 60, block.endMin / 60, cfg),
-          tasks: tasks.map((t) => view(t, date)),
+          tasks: rows.map((t) => ({ ...view(t, date), subtaskIds: store.followerIds(t.id) })),
         };
       }),
       routine: store.routineFor(listDate).map((item) => ({

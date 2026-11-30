@@ -80,6 +80,7 @@ export const task = sqliteTable("task", {
   status: text("status").$type<TaskStatus>().notNull(),
   createdAt: integer("created_at").notNull(),
   completedAt: integer("completed_at"),
+  showSubtasks: integer("show_subtasks", { mode: "boolean" }).notNull(),
 });
 
 export const taskStep = sqliteTable("task_step", {

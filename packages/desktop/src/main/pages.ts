@@ -37,6 +37,7 @@ const patchSchema = z
     due: z.string().regex(DATE).nullable(),
     estimate: z.number().int().min(1).max(99).nullable(),
     notes: z.string().max(5000),
+    showSubtasks: z.boolean(),
   })
   .partial()
   .strict();
@@ -119,6 +120,7 @@ export function createPageApi({ store, engine, core, refresh }: Deps): PageApi {
     const on = placed?.date ?? today();
     const blocks = store.blocksFor(on).map((b) => ({ slot: b.slot, name: b.name }));
     const running = engine.state();
+    const parent = task.parentId ? store.getTask(task.parentId) : undefined;
     return {
       id: task.id,
       title: task.title,
@@ -130,7 +132,9 @@ export function createPageApi({ store, engine, core, refresh }: Deps): PageApi {
       notes: task.notes,
       steps: store.listSteps(taskId).map((s) => ({ id: s.id, text: s.text, done: s.done })),
       subtasks,
-      assigned: placed ? { date: placed.date, label: short.format(local(placed.date)).replace(",", ""), slot: placed.slot, slotName: blocks.find((b) => b.slot === placed.slot)?.name ?? "" } : null,
+      parent: parent ? { id: parent.id, title: parent.title } : null,
+      showSubtasks: task.showSubtasks,
+      assigned: placed ? { date: placed.date, label: short.format(local(placed.date)).replace(",", ""), slot: placed.slot, slotName: blocks.find((b) => b.slot === placed.slot)?.name ?? "", own: placed.taskId === task.id } : null,
       blocks,
       projects: store.listProjects().map((p) => ({ id: p.id, name: p.name, deliverables: store.listDeliverables(p.id).map((d) => ({ id: d.id, title: d.title })) })),
       repeat: (() => {
@@ -387,6 +391,7 @@ export function createPageApi({ store, engine, core, refresh }: Deps): PageApi {
         if (patch.deliverableId !== undefined) rest.deliverableId = patch.deliverableId;
         if (patch.due !== undefined) rest.dueDate = patch.due;
         if (patch.estimate !== undefined) rest.estimatePomodoros = patch.estimate;
+        if (patch.showSubtasks !== undefined) rest.showSubtasks = patch.showSubtasks;
         if (Object.keys(rest).length) store.updateTask(taskId, rest);
       });
       refresh();
@@ -543,7 +548,7 @@ export function createPageApi({ store, engine, core, refresh }: Deps): PageApi {
             name: b.name,
             startMin: b.startMin,
             endMin: b.endMin,
-            tasks: store.blockTasks(d, b.slot, true).map((t) => ({ id: t.id, title: t.title, done: t.status === "done", overdue: t.status !== "done" && t.dueDate !== null && t.dueDate < d, current: running.task?.id === t.id })),
+            tasks: store.shownTasks(d, b.slot).map((t) => ({ id: t.id, title: t.title, done: t.status === "done", overdue: t.status !== "done" && t.dueDate !== null && t.dueDate < d, current: !!running.task && (running.task.id === t.id || store.followerIds(t.id).includes(running.task.id)), follows: !store.getAssignment(t.id) })),
           })),
         };
       });

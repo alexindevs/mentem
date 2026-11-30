@@ -181,6 +181,8 @@ export interface TaskView {
   title: string;
   done: boolean;
   due: { label: string; tone: "danger" | "neutral" } | null;
+  /** Block rows only: the subtasks this row stands for. */
+  subtaskIds?: string[];
 }
 
 export interface TodayData {

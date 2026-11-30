@@ -66,7 +66,7 @@ function Block({ block, current, timer, hideDone, onToggle, onOpen, onDrop }: { 
         <ul className="task-list">
           <AnimatePresence initial={false}>
             {shown.map((task) => (
-              <TaskRow key={task.id} task={task} current={current && timer?.task?.id === task.id} onToggle={(done) => onToggle(task.id, done)} onOpen={() => onOpen(task.id)} />
+              <TaskRow key={task.id} task={task} current={current && !!timer?.task && (timer.task.id === task.id || !!task.subtaskIds?.includes(timer.task.id))} onToggle={(done) => onToggle(task.id, done)} onOpen={() => onOpen(task.id)} />
             ))}
           </AnimatePresence>
         </ul>

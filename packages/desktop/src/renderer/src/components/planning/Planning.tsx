@@ -95,7 +95,7 @@ function ScheduleStep({ data, reload }: { data: PlanningData; reload(): void }) 
                       onDragStart={(e) => { e.dataTransfer.setData(DRAG_TYPE, t.id); e.dataTransfer.effectAllowed = "move"; }}
                     >
                       <span className="plan__placed-title">{t.title}</span>
-                      {!t.done && (
+                      {!t.done && !t.follows && (
                         <button className="plan__placed-x" aria-label={`Unschedule ${t.title}`} onClick={() => unplace(t.id)}>
                           ×
                         </button>

@@ -71,7 +71,7 @@ export function Shell({ settings, onSettings, onRunSetup }: { settings: AppSetti
         </AnimatePresence>
       </section>
       <MeetingDrawer target={meeting} onClose={closeMeeting} onChange={changed} />
-      <TaskDrawer taskId={taskId} onClose={closeDrawer} onChange={changed} onWorkOn={(id) => void window.mentem.taskFocus(id).then(closeDrawer)} />
+      <TaskDrawer taskId={taskId} onOpen={setTaskId} onClose={closeDrawer} onChange={changed} onWorkOn={(id) => void window.mentem.taskFocus(id).then(closeDrawer)} />
       <WeeklyPrompt tick={tick} active={page === "Today" && !taskId && !meeting && !planning} onViewReport={(week) => { setReportWeek(week); setPage("Reports"); }} onPlan={() => setPlanning(true)} />
       <AnimatePresence>{planning && <Planning onClose={() => { setPlanning(false); changed(); }} onEditTemplates={() => { setPlanning(false); setPage("Templates"); }} />}</AnimatePresence>
       <Toast message={toast} onDone={closeToast} />

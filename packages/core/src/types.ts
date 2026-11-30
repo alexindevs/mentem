@@ -146,6 +146,8 @@ export interface Task {
   status: TaskStatus;
   createdAt: number;
   completedAt: number | null;
+  /** Lists show its subtasks in its place. */
+  showSubtasks: boolean;
 }
 
 export interface TaskStep {

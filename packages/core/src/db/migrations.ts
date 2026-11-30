@@ -311,6 +311,14 @@ export const MIGRATIONS: Migration[] = [
       );
     `,
   },
+  {
+    version: 8,
+    name: "show_subtasks",
+    sql: `
+      -- Lists show a task's subtasks in its place when this is on.
+      ALTER TABLE task ADD COLUMN show_subtasks INTEGER NOT NULL DEFAULT 0;
+    `,
+  },
 ];
 
 export const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1]!.version;

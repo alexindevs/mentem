@@ -19,8 +19,12 @@ export interface TaskDetail {
   steps: Array<{ id: string; text: string; done: boolean }>;
   /** Subtasks and their own subtasks, in order, with how deep each is. */
   subtasks: Array<{ id: string; title: string; done: boolean; depth: number }>;
+  /** The task this is a subtask of. */
+  parent: { id: string; title: string } | null;
+  /** Lists show the subtasks in this task's place. */
+  showSubtasks: boolean;
   /** Where it sits, or null when it is Unscheduled. */
-  assigned: { date: string; label: string; slot: number; slotName: string } | null;
+  assigned: { date: string; label: string; slot: number; slotName: string; own: boolean } | null;
   /** The blocks on the day it sits on (or today), to move it between. */
   blocks: Array<{ slot: number; name: string }>;
   projects: Array<{ id: string; name: string; deliverables: Array<{ id: string; title: string }> }>;
@@ -40,6 +44,7 @@ export interface TaskPatch {
   due?: string | null;
   estimate?: number | null;
   notes?: string;
+  showSubtasks?: boolean;
 }
 
 export interface WeekDay {
@@ -60,7 +65,7 @@ export interface WeekDay {
     name: string;
     startMin: number;
     endMin: number;
-    tasks: Array<{ id: string; title: string; done: boolean; overdue: boolean; current: boolean }>;
+    tasks: Array<{ id: string; title: string; done: boolean; overdue: boolean; current: boolean; follows: boolean }>;
   }>;
   meetings: MeetingRow[];
 }

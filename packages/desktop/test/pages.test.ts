@@ -118,6 +118,21 @@ describe("task details", () => {
   });
 });
 
+describe("subtasks in lists", () => {
+  it("shows the task, or its subtasks when asked, and links a subtask to its parent", async () => {
+    const { api, store } = setup();
+    const parent = store.createTask({ title: "Course" });
+    const child = store.createTask({ title: "Day 1", parentId: parent.id });
+    await api.taskPlace(parent.id, "2026-11-18", 1);
+    expect(store.shownTasks("2026-11-18", 1).map((t) => t.title)).toEqual(["Course"]);
+    await api.taskUpdate(parent.id, { showSubtasks: true });
+    expect(store.shownTasks("2026-11-18", 1).map((t) => t.title)).toEqual(["Day 1"]);
+    const detail = await api.taskGet(child.id);
+    expect(detail.parent).toEqual({ id: parent.id, title: "Course" });
+    expect(detail.assigned?.own).toBe(false);
+  });
+});
+
 describe("templates", () => {
   it("saves blocks, routine items and the days a template runs", async () => {
     const { api, store, weekday } = setup();

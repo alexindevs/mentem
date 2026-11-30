@@ -181,6 +181,15 @@ describe("TimerEngine: routine items and subtasks", () => {
     store.createTask({ title: "c2", parentId: parent.id });
     expect(engine.state().task!.id).toBe(c1.id);
   });
+
+  it("drops the subtasks of a parent that was ticked off by hand", () => {
+    const { store, engine } = setup();
+    const parent = store.createTask({ title: "parent" });
+    store.assign(parent.id, { date: MON, slot: 1, position: "start" });
+    const child = store.createTask({ title: "child", parentId: parent.id });
+    store.setStatus(parent.id, "done");
+    expect(engine.state().task?.id).not.toBe(child.id);
+  });
 });
 
 describe("TimerEngine: logging time", () => {

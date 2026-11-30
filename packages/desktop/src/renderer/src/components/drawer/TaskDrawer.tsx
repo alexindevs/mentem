@@ -12,6 +12,7 @@ interface TaskDrawerProps {
   /** Something changed that other pages show. */
   onChange(): void;
   onWorkOn(id: string): void;
+  onOpen(id: string): void;
 }
 
 const STATUSES: Array<{ id: TaskStatus; label: string }> = [
@@ -138,7 +139,7 @@ function AddLine({ label, onAdd }: { label: string; onAdd(text: string): void })
   );
 }
 
-export function TaskDrawer({ taskId, onClose, onChange, onWorkOn }: TaskDrawerProps) {
+export function TaskDrawer({ taskId, onClose, onChange, onWorkOn, onOpen }: TaskDrawerProps) {
   const [task, setTask] = useState<TaskDetail | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [repeating, setRepeating] = useState(false);
@@ -197,6 +198,11 @@ export function TaskDrawer({ taskId, onClose, onChange, onWorkOn }: TaskDrawerPr
             </header>
 
             <div className="drawer__body">
+              {task.parent && (
+                <button className="drawer__add drawer__parent" onClick={() => task.parent && onOpen(task.parent.id)}>
+                  <span aria-hidden="true">←</span> {task.parent.title}
+                </button>
+              )}
               <textarea className="drawer__title t-h-xl" aria-label="Title" rows={2} maxLength={160} value={title} onChange={(e) => setTitle(e.target.value)} onBlur={() => title.trim() && title !== task.title && patch({ title })} />
               <div className="drawer__status">
                 <div className="pills">
@@ -309,7 +315,7 @@ export function TaskDrawer({ taskId, onClose, onChange, onWorkOn }: TaskDrawerPr
                           {b.name}
                         </Pill>
                       ))}
-                      <Pill onClick={() => apply(window.mentem.taskPlace(task.id, null, null))}>Unschedule</Pill>
+                      {task.assigned.own && <Pill onClick={() => apply(window.mentem.taskPlace(task.id, null, null))}>Unschedule</Pill>}
                     </>
                   ) : (
                     <>
@@ -345,6 +351,14 @@ export function TaskDrawer({ taskId, onClose, onChange, onWorkOn }: TaskDrawerPr
 
               <section className="drawer__section">
                 <h3 className="t-h-l drawer__heading">Subtasks</h3>
+                {task.subtasks.length > 0 && (
+                  <div className="drawer__repeat">
+                    <button className={`toggle ${task.showSubtasks ? "toggle--on" : ""}`} role="switch" aria-checked={task.showSubtasks} aria-label="Show instead of task" onClick={() => patch({ showSubtasks: !task.showSubtasks })}>
+                      <span className="toggle__knob" />
+                    </button>
+                    <span>Show instead of task</span>
+                  </div>
+                )}
                 {task.subtasks.map((s) => (
                   <CheckRow key={s.id} text={s.title} done={s.done} depth={s.depth - 1} onToggle={(done) => apply(window.mentem.subtaskToggle(task.id, s.id, done))} />
                 ))}

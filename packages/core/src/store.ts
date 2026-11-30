@@ -451,11 +451,11 @@ export class Store {
     return this.db.prepare(sql).all(...p).map((r) => mapTask(r as Row));
   }
 
-  updateTask(id: string, patch: Partial<Pick<Task, "title" | "notes" | "projectId" | "deliverableId" | "dueDate" | "estimatePomodoros">>): Task {
+  updateTask(id: string, patch: Partial<Pick<Task, "title" | "notes" | "projectId" | "deliverableId" | "dueDate" | "estimatePomodoros" | "showSubtasks">>): Task {
     const cur = this.getTask(id);
     if (!cur) throw new Error(`No task ${id}`);
     const n = { ...cur, ...patch };
-    this.run("UPDATE task SET title = ?, notes = ?, project_id = ?, deliverable_id = ?, due_date = ?, estimate_pomodoros = ? WHERE id = ?", n.title, n.notes, n.projectId, n.deliverableId, n.dueDate, n.estimatePomodoros, id);
+    this.run("UPDATE task SET title = ?, notes = ?, project_id = ?, deliverable_id = ?, due_date = ?, estimate_pomodoros = ?, show_subtasks = ? WHERE id = ?", n.title, n.notes, n.projectId, n.deliverableId, n.dueDate, n.estimatePomodoros, n.showSubtasks ? 1 : 0, id);
     return this.getTask(id)!;
   }
 
@@ -641,15 +641,38 @@ export class Store {
     const out: Task[] = [];
     for (const a of this.listBlock(date, slot)) {
       const task = this.getTask(a.taskId);
-      if (!task) continue;
+      // A parent ticked off by hand takes its open subtasks out of the queue.
+      if (!task || (!includeDone && task.status === "done")) continue;
       const leaves = this.leafTasks(task);
       for (const t of leaves) if (includeDone || t.status !== "done") out.push(t);
     }
     return out;
   }
 
+  /** The rows a block lists: what was placed there, or its subtasks where the task asks for that. */
+  shownTasks(date: LocalDate, slot: Slot): Task[] {
+    return this.listBlock(date, slot).flatMap((a) => {
+      const task = this.getTask(a.taskId);
+      return task ? this.rowsFor(task) : [];
+    });
+  }
+
+  /** Everything under a task that follows its assignment. */
+  followerIds(taskId: string): string[] {
+    return this.followers(taskId).flatMap((k) => [k.id, ...this.followerIds(k.id)]);
+  }
+
+  private followers(taskId: string): Task[] {
+    return this.childrenOf(taskId).filter((k) => !this.getAssignment(k.id));
+  }
+
+  private rowsFor(task: Task): Task[] {
+    const kids = task.showSubtasks ? this.followers(task.id) : [];
+    return kids.length === 0 ? [task] : kids.flatMap((k) => this.rowsFor(k));
+  }
+
   private leafTasks(task: Task): Task[] {
-    const kids = this.childrenOf(task.id).filter((k) => !this.getAssignment(k.id));
+    const kids = this.followers(task.id);
     if (kids.length === 0) return [task];
     return kids.flatMap((k) => this.leafTasks(k));
   }
@@ -742,7 +765,7 @@ function mapMeeting(r: Row): Meeting {
   return { id: r.id, title: r.title, date: r.date, startMin: r.start_min, endMin: r.end_min, kind: r.kind === "in-person" ? "in-person" : "online", link: r.link, place: r.place, notes: r.notes, attendees: JSON.parse(r.attendees) as string[], repeat: parseRule(r.repeat_rule), createdAt: r.created_at };
 }
 function mapTask(r: Row): Task {
-  return { id: r.id, parentId: r.parent_id, projectId: r.project_id, deliverableId: r.deliverable_id, seriesId: r.series_id, title: r.title, notes: r.notes, estimatePomodoros: r.estimate_pomodoros, dueDate: r.due_date, status: r.status, createdAt: r.created_at, completedAt: r.completed_at };
+  return { id: r.id, parentId: r.parent_id, projectId: r.project_id, deliverableId: r.deliverable_id, seriesId: r.series_id, title: r.title, notes: r.notes, estimatePomodoros: r.estimate_pomodoros, dueDate: r.due_date, status: r.status, createdAt: r.created_at, completedAt: r.completed_at, showSubtasks: r.show_subtasks === 1 };
 }
 function mapStep(r: Row): TaskStep {
   return { id: r.id, taskId: r.task_id, text: r.text, done: r.done === 1, position: r.position };
